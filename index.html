@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Clínica Concepto Linfa</title>
+<meta name="claude:search" content="Simulador de casos clínicos de kinefisiatría estética de Concepto Linfa, en español. La persona ficha en la clínica, elige un paciente ficticio, pregunta, explora, decide diagnóstico y plan, y recibe una evaluación con puntaje. Fondo claro, verde musgo y celeste, con pacientes ilustrados. Juego educativo de tipo paciente virtual.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600&family=Nunito:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f6f9fa;--wall:#fff;--panel:#e8f0f5;--line:#a9c3d3;--ink:#3e2622;--soft:#5d3e39;--neon:#4d6a4e;--ok:#3b523c;--bad:#a8391f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.neon{font-family:Nunito,system-ui,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800;text-wrap:balance}h2{font-size:24px}h3{font-size:18px}p{margin:0}
+header,main,footer{max-width:1180px;margin:auto;padding:16px max(16px,3vw)}
+#stat{text-align:right}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+main{min-height:calc(100vh - 206px)}
+footer{color:#fff;background:#3b523c;box-shadow:0 0 0 100vmax #3b523c;clip-path:inset(0 -100vmax);margin-top:40px;font-size:14px;padding-block:32px}
+button{font-size:16px;font-weight:600;min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--neon)}:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.go{background:var(--neon);color:#fff;border-color:var(--neon)}.go:disabled{opacity:.45;cursor:not-allowed}
+.brand img{width:48px;height:48px;border-radius:50%;border:1px solid #d3e0e7}.brand{display:flex;align-items:center;gap:10px;background:none;text-align:left;flex:none;border:0;padding:0;font-size:18px;font-weight:800}.soft{color:var(--soft)}
+input{width:100%;font:16px "Nunito Sans",sans-serif;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.door,.consult{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.stack{display:grid;gap:16px}svg{display:block;width:100%;height:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:16px;margin-top:20px}
+.card,.box,.left{border:1px solid #d3e0e7}.card{background:var(--wall);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.card>div{padding:16px 18px 18px;display:grid;gap:10px;flex:1;align-content:start}.card .go{align-self:end;margin-top:auto}
+.on{background:var(--ink);color:var(--bg)}
+.consult{align-items:start;gap:24px}.left{position:sticky;top:12px;background:var(--wall);border-radius:20px;overflow:hidden}
+.bubble{margin:16px;padding:14px 16px;border-radius:14px;background:#2f4230;color:#fff;min-height:92px}
+.bubble small{display:block;color:#d3e2ea;font-size:14px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tabs button{padding:8px 4px;font-size:15px}
+.opt{text-align:left;font:16px/1.4 "Nunito Sans",sans-serif;width:100%}.opt[disabled]{color:var(--soft);cursor:default;border-style:dashed}
+.opt[disabled] b{color:var(--ink);font-weight:600;display:block}.pick{border-color:var(--neon);box-shadow:inset 0 0 0 1px var(--neon)}
+.box{background:var(--wall);border-radius:18px;padding:20px}.big{font:800 84px/1 Nunito,sans-serif}
+.bar{height:12px;border-radius:9px;background:var(--panel);overflow:hidden}.bar i{display:block;height:100%;background:var(--neon)}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.leaf{transition:transform .7s}.open .l{transform:translateX(-112px)}.open .r{transform:translateX(112px)}
+@media(max-width:760px){.door,.consult,.two{grid-template-columns:minmax(0,1fr)}.left{position:static}.left svg{max-height:210px}.tabs button{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><button class="brand" id="home"><img src="logo.png" alt="">Concepto Linfa</button><span class="soft" id="stat"></span></header>
+<main id="app"></main>
+<footer>Pacientes ficticios, solo para uso educativo. No sirve para diagnosticar ni tratar a personas reales.</footer>
+<script src="casos.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), app=$('app');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=()=>{try{return JSON.parse(localStorage.getItem('fascia-v1'))||{}}catch{return{}}};
+const save=()=>{try{localStorage.setItem('fascia-v1',JSON.stringify({name:S.name,best:S.best}))}catch{}};
+let S={view:'door',name:'',best:{},filter:'Todos',play:null};
+const shuffle=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const caso=()=>CASOS.find(c=>c.id===S.play.id);
+const TABS=[['anamnesis','Preguntar'],['examen','Explorar'],['dx','Diagnóstico'],['plan','Plan']];
+
+const person=l=>{
+  const back=l.corte==='largo'?`<path d="M150 92q0-58 50-58t50 58l8 84H142z" fill="${l.pelo}"/>`:l.corte==='rodete'?`<circle cx="200" cy="30" r="20" fill="${l.pelo}"/>`:'';
+  const beard=l.corte==='barba'?`<path d="M160 100q4 50 40 50t40-50q-10 18-40 16t-40-16z" fill="${l.pelo}"/>`:'';
+  return `${back}<path d="M120 262q0-84 80-84t80 84z" fill="${l.ropa}"/><path d="M200 178q80 0 80 84h-34q0-60-46-84z" fill="#000" opacity=".16"/>
+  <path d="M182 136h36v44q-18 20-36 0z" fill="${l.piel}"/><path d="M182 146q18 16 36 0v12q-18 14-36 0z" fill="#000" opacity=".15"/>
+  <ellipse cx="200" cy="98" rx="42" ry="50" fill="${l.piel}"/>${beard}
+  <path d="M156 94q-4-56 44-56t44 56q-8-28-34-32-32 0-54 32z" fill="${l.pelo}"/>
+  <circle cx="184" cy="100" r="4.5" fill="#2b1428"/><circle cx="216" cy="100" r="4.5" fill="#2b1428"/>
+  <path d="M175 88q9-6 17-1M208 87q9-5 17 1" stroke="${l.pelo}" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M200 102l-4 14h7" stroke="#000" stroke-opacity=".3" stroke-width="3" fill="none"/><path d="M188 128q12 5 24 0" stroke="#7d2f3b" stroke-width="4" fill="none" stroke-linecap="round"/>`};
+const room=c=>`<svg viewBox="0 0 400 270" role="img" aria-label="${esc(c.paciente)} en el consultorio"><path fill="#cfe0ea" d="M0 0h400v270H0z"/><path d="M60 0h110L400 270H130z" fill="#fff" opacity=".35"/>
+  <rect x="22" y="34" width="78" height="104" rx="6" fill="#fff"/><path d="M61 48v66M47 62q14-10 28 0M48 78q13 9 26 0M52 114l9-16 9 16" stroke="#5d3e39" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M300 104h84" stroke="#5d3e39" stroke-width="7"/><rect x="308" y="66" width="18" height="36" rx="4" fill="#4d6a4e"/><rect x="332" y="56" width="16" height="46" rx="4" fill="#f0d9a8"/><rect x="354" y="74" width="20" height="28" rx="4" fill="#4d6a4e"/>
+  <path d="M0 238h400v32H0z" fill="#9fbccc"/><rect x="60" y="222" width="290" height="24" rx="10" fill="#f6f9fa"/><path d="M60 236h290v4q0 6-10 6H70q-10 0-10-6z" fill="#a3adac"/>${person(c.look)}</svg>`;
+const facade=`<svg viewBox="0 0 560 500" id="fac" role="img" aria-label="Entrada de la Clínica Concepto Linfa"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#8fb7cd"/><stop offset="1" stop-color="#e8f0f5"/></linearGradient><linearGradient id="gl" x2="1" y2="1"><stop stop-color="#d8e9f2"/><stop offset="1" stop-color="#9dc0d3"/></linearGradient><clipPath id="dc"><path d="M168 262h224v190H168z"/></clipPath></defs>
+  <rect width="560" height="500" rx="24" fill="url(#sky)"/><circle cx="468" cy="62" r="26" fill="#fff6d8"/>
+  <path d="M0 300l60-70 70 50 60-60v232H0zM560 280l-70-60-70 70v162h140z" fill="#7f9d80"/>
+  <path d="M70 130h420v322H70z" fill="#fbfaf5"/><path d="M430 130h60v322h-60z" fill="#dcdfd6"/><path d="M58 118h444v18H58z" fill="#5d3e39"/>
+  <rect x="104" y="52" width="352" height="92" rx="20" fill="#2f4230" stroke="#bbd2e0" stroke-width="4"/><text x="280" y="84" text-anchor="middle" fill="#e8f0f5" font-family="Nunito,sans-serif" font-size="20">Clínica</text><text x="280" y="126" text-anchor="middle" fill="#fff" font-family="Nunito,sans-serif" font-weight="800" font-size="44">Concepto Linfa</text>
+  ${[96,176,256,336,416].map((x,i)=>`<rect x="${x}" y="164" width="50" height="50" rx="6" fill="${i%2?'#ffe3b0':'#8fb7cd'}"/><path d="M${x+25} 164v50" stroke="#fbfaf5" stroke-width="4"/>`).join('')}
+  <path d="M150 232h260l16 26H134z" fill="#4d6a4e"/><path d="M134 258h292v8H134z" fill="#3b523c"/>
+  <g clip-path="url(#dc)"><path d="M168 262h224v190H168z" fill="#ffe0c4"/><path d="M168 410h224v42H168z" fill="#c4a58e"/><rect x="236" y="362" width="88" height="56" rx="6" fill="#4d6a4e"/><circle cx="280" cy="326" r="19" fill="#d99c78"/><path d="M260 326q-2-24 20-24t20 24q-8-14-20-14t-20 14z" fill="#3b1d2a"/><path d="M252 364q2-20 28-20t28 20z" fill="#fff"/>
+  <g class="leaf l"><path d="M168 262h112v190H168z" fill="url(#gl)" opacity=".93"/><path d="M190 262h34l-40 190h-16v-90z" fill="#fff" opacity=".28"/><rect x="262" y="340" width="6" height="50" rx="3" fill="#3e2622"/></g>
+  <g class="leaf r"><path d="M280 262h112v190H280z" fill="url(#gl)" opacity=".93"/><path d="M330 262h34l-40 190h-34z" fill="#fff" opacity=".28"/><rect x="292" y="340" width="6" height="50" rx="3" fill="#3e2622"/></g></g>
+  <rect x="414" y="326" width="46" height="66" rx="8" fill="#2f4230"/><circle cx="437" cy="342" r="5" fill="#ffb36b"/><path d="M424 370h26" stroke="#bbd2e0" stroke-width="4"/>
+  <path d="M0 452h560v24q0 24-24 24H24q-24 0-24-24z" fill="#c9c6bc"/><path d="M168 452h224l50 48H118z" fill="#fff" opacity=".35"/>
+  <path d="M92 452v-34h36v34z" fill="#5d3e39"/><path d="M110 420q-30-20-22-50 22 12 22 50 0-40 24-52 8 34-24 52z" fill="#4d6a4e"/></svg>`;
+
+const door=()=>`<section class="door">${facade}<form class="stack" id="fichar"><h1>Tu guardia empieza ahora</h1><p>Seis pacientes de kinefisiatría estética esperan en la sala. Preguntá, explorá, decidí y recibí tu evaluación.</p>
+  <label for="nombre">Nombre y apellido (opcional, aparece en tu resultado)</label><input id="nombre" autocomplete="off" maxlength="60" value="${esc(S.name)}"><button class="go" id="entrar">Fichar entrada</button>
+  <p class="soft">Te recibe la Lic. Alba Línea, tutora de la guardia.</p></form></section>`;
+const sala=()=>{
+  const list=CASOS.filter(c=>S.filter==='Todos'||c.nivel===S.filter);
+  return `<section class="stack"><h1>Sala de espera</h1><p>Elegí a quién atender por lo que cuenta. El tema de cada caso se revela al terminar.</p>
+  <div class="row">${['Todos','Inicial','Intermedio','Avanzado'].map(f=>`<button data-f="${f}" id="f-${f}" class="${S.filter===f?'on':''}" aria-pressed="${S.filter===f}">${f}</button>`).join('')}<button id="azar" class="go">Llamar al siguiente</button></div></section>
+  <div class="cards">${list.map(c=>{const b=S.best[c.id],p=S.play&&S.play.id===c.id&&!S.play.done;return `<article class="card">${room(c)}<div><h3>${esc(c.paciente)}</h3><p class="soft">${esc(c.ocupacion)} · Nivel ${c.nivel.toLowerCase()}</p><p>${esc(c.motivo)}</p>${b!=null?`<p class="ok">${esc(c.tema)} · mejor nota ${b}/100</p>`:''}<button class="go" data-c="${c.id}" id="c-${c.id}">${p?'Continuar':b!=null?'Volver a atender':'Atender'}</button></div></article>`}).join('')}</div>`};
+const mins=p=>p.anamnesis.length*2+p.examen.length*3;
+const consulta=()=>{
+  const p=S.play,c=caso(),t=p.tab,ask=t==='anamnesis'||t==='examen';
+  const opts=p.ord[t].map(i=>{const o=c[t][i];
+    if(ask){const d=p[t].includes(i);return `<button class="opt" id="o-${t}-${i}" data-o="${i}" ${d?'disabled':''}>${d?`<b>${esc(o[0])}</b>${esc(o[1])}`:esc(o[0])}</button>`}
+    return `<button class="opt ${p[t]===i?'pick':''}" id="o-${t}-${i}" data-o="${i}" aria-pressed="${p[t]===i}">${esc(o[0])}</button>`}).join('');
+  const intro={anamnesis:'Cada pregunta lleva 2 minutos. Las que no aportan restan puntos.',examen:'Cada maniobra lleva 3 minutos. Elegí las que cambian tu decisión.',dx:'¿Cuál es tu hipótesis principal? Podés cambiarla hasta cerrar el caso.',plan:'¿Qué conducta tomás hoy? Un error grave limita la nota a 40.'}[t];
+  const ready=p.dx!=null&&p.plan!=null;
+  return `<section class="consult"><div class="left">${room(c)}<div class="bubble" aria-live="polite"><small>${esc(p.last[0])}</small>${esc(p.last[1])}</div></div>
+  <div class="stack"><div class="row" style="justify-content:space-between"><h2>${esc(c.paciente)}</h2><span class="soft">${mins(p)} min · ${p.anamnesis.length+p.examen.length} datos</span></div>
+  <div class="tabs">${TABS.map(([k,n])=>`<button id="t-${k}" data-t="${k}" class="${k===t?'on':''}" aria-pressed="${k===t}">${n}</button>`).join('')}</div>
+  <p class="soft">${intro}</p>${opts}
+  <div class="row"><button class="go" id="cerrar" ${ready?'':'disabled'}>Cerrar el caso</button><button id="volver">Volver a la sala</button></div>${ready?'':'<p class="soft">Para cerrar, elegí un diagnóstico y un plan.</p>'}</div></section>`};
+const grade=(p,c)=>{
+  const k=t=>[p[t].filter(i=>c[t][i][2]).length,c[t].filter(o=>o[2]).length],a=k('anamnesis'),e=k('examen');
+  const extra=p.anamnesis.length+p.examen.length-a[0]-e[0],dx=c.dx[p.dx][1],pl=c.plan[p.plan],grave=!!pl[3];
+  const parts=[['Anamnesis',Math.round(20*a[0]/a[1]),20],['Exploración',Math.round(20*e[0]/e[1]),20],['Diagnóstico',dx?25:0,25],['Plan',pl[1]?35:0,35]];
+  let n=Math.max(0,parts.reduce((s,x)=>s+x[1],0)-extra*3);if(grave)n=Math.min(40,n);return{n,parts,extra,grave}};
+const informe=()=>{
+  const p=S.play,c=caso(),g=grade(p,c);
+  const rev=t=>{const o=c[t][p[t]],r=c[t].find(x=>x[1]);return `<div class="box stack"><h2>${t==='dx'?'Diagnóstico':'Plan'}</h2><p class="${o[1]?'ok':'bad'}">${o[1]?'Correcto':o[3]?'Error grave':'Para revisar'}: ${esc(o[0])}</p><p>${esc(o[2])}</p>${o[1]?'':`<p class="ok">Lo esperado: ${esc(r[0])}</p><p>${esc(r[2])}</p>`}</div>`};
+  const miss=['anamnesis','examen'].flatMap(t=>c[t].filter((o,i)=>o[2]&&!p[t].includes(i)));
+  return `<section class="stack"><h1>${g.grave?'Un error grave en la conducta':g.n>=85?'Muy buena atención':g.n>=60?'Caso resuelto, con cosas para pulir':'Este caso merece otra vuelta'}</h1><p class="soft">${esc(c.paciente)} · ${esc(c.tema)} · ${mins(p)} minutos de consulta</p>
+  <div class="two"><div class="box"><p class="big">${g.n}</p><p>puntos de 100${g.extra?` · ${g.extra*3} menos por datos sin valor`:''}${g.grave?' · nota limitada a 40':''}</p></div>
+  <div class="box"><ul>${g.parts.map(x=>`<li><div class="row" style="justify-content:space-between"><span>${x[0]}</span><b>${x[1]}/${x[2]}</b></div><div class="bar"><i style="width:${100*x[1]/x[2]}%"></i></div></li>`).join('')}</ul></div>${rev('dx')}${rev('plan')}</div>
+  <div class="box stack"><h2>${miss.length?'Datos clave que no buscaste':'Buscaste todos los datos clave'}</h2>${miss.length?`<ul>${miss.map(o=>`<li><b>${esc(o[0])}</b><br><span class="soft">${esc(o[1])}</span></li>`).join('')}</ul>`:''}<p><b>Para recordar, según Alba Línea:</b> ${esc(c.perla)}</p></div>
+  <div class="row"><button class="go" id="volver">Volver a la sala</button><button id="repetir">Repetir el caso</button><button id="copiar">Copiar resultado</button><span id="msg" role="status"></span></div><textarea id="texto" readonly hidden aria-label="Resultado para copiar" style="width:100%;min-height:90px"></textarea></section>`};
+
+const render=top=>{
+  const f=document.activeElement&&document.activeElement.id;
+  app.innerHTML={door,sala,consulta,informe}[S.view]();
+  const v=Object.values(S.best);$('stat').textContent=v.length?`${v.length} de ${CASOS.length} casos · ${v.reduce((a,b)=>a+b,0)} puntos`:'Kinefisiatría estética';
+  if(top){scrollTo(0,0);const h=app.querySelector('h1,h2');if(h&&S.view!=='door'){h.tabIndex=-1;h.style.outline='none';h.focus({preventScroll:true})}}
+  else if(f&&$(f))$(f).focus({preventScroll:true});
+};
+const go=v=>{S.view=v;render(true)};
+const start=(id,again)=>{
+  if(again||!S.play||S.play.id!==id||S.play.done){const c=CASOS.find(x=>x.id===id),ord={};for(const[t]of TABS)ord[t]=shuffle(c[t].length);
+    S.play={id,ord,tab:'anamnesis',anamnesis:[],examen:[],dx:null,plan:null,done:false,last:['Motivo de consulta',c.motivo]}}
+  go('consulta')};
+app.addEventListener('submit',e=>{e.preventDefault();S.name=$('nombre').value.trim();save();$('fac').classList.add('open');setTimeout(()=>go('sala'),matchMedia('(prefers-reduced-motion:reduce)').matches?0:750)});
+app.addEventListener('input',e=>{if(e.target.id==='nombre')S.name=e.target.value});
+$('home').onclick=()=>go(S.view==='sala'?'door':'sala');
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,p=S.play;
+  if(d.f){S.filter=d.f;render()}
+  else if(d.c)start(d.c);
+  else if(d.t){p.tab=d.t;render()}
+  else if(d.o!=null){const i=+d.o,t=p.tab;if(t==='dx'||t==='plan')p[t]=i;else if(!p[t].includes(i)){p[t].push(i);p.last=caso()[t][i].slice(0,2)}render()}
+  else if(b.id==='azar'){const pend=CASOS.filter(c=>S.best[c.id]==null),l=pend.length?pend:CASOS;start(l[Math.random()*l.length|0].id)}
+  else if(b.id==='volver')go('sala');
+  else if(b.id==='repetir')start(p.id,true);
+  else if(b.id==='cerrar'){p.done=true;const n=grade(p,caso()).n;S.best[p.id]=Math.max(n,S.best[p.id]||0);save();go('informe')}
+  else if(b.id==='copiar'){const c=caso(),g=grade(p,c),x=`${S.name?S.name+' · ':''}${c.tema} (${c.paciente})\nNota: ${g.n}/100 · ${g.parts.map(q=>`${q[0]} ${q[1]}/${q[2]}`).join(' · ')}${g.grave?' · Error grave':''}`;
+    const fail=()=>{const a=$('texto');a.hidden=false;a.value=x;a.select();$('msg').textContent='Copialo desde el recuadro.'};
+    try{navigator.clipboard.writeText(x).then(()=>$('msg').textContent='Copiado',fail)}catch{fail()}}
+});
+const boot=d=>{Object.assign(S,load(),d&&d.view?d:{});if(S.play&&!CASOS.some(c=>c.id===S.play.id)){S.play=null;S.view='sala'}render()};
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>S);
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
+}
+</script></body></html>
